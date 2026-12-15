@@ -1,0 +1,118 @@
+
+.city-picker {
+  min-width: 0;
+}
+
+.city-picker-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+.city-picker-field input {
+  min-width: 0;
+  font-size: 16px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.city-picker-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 46px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--glass);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.city-picker-toggle svg {
+  display: block;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+
+.city-picker-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.city-suggestions {
+  max-height: 210px;
+  max-height: min(210px, 30vh);
+  max-height: min(210px, 30dvh);
+  margin-top: 8px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #111c31;
+}
+
+.city-suggestions[hidden] {
+  display: none;
+}
+
+.city-suggestion {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.city-suggestion:focus-visible,
+.city-suggestion:active {
+  background: var(--glass);
+}
+
+@media (hover: hover) {
+  .city-suggestion:hover {
+    background: var(--glass);
+  }
+}
+
+.city-suggestions-empty {
+  margin: 0;
+  padding: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.is-day .city-suggestions {
+  background: #f7fbff;
+}
+
+.is-day .city-suggestion:focus-visible,
+.is-day .city-suggestion:active {
+  background: #dceaff;
+}
+
+@media (hover: hover) {
+  .is-day .city-suggestion:hover {
+    background: #dceaff;
+  }
+}

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -6,7 +7,9 @@
   <title>Погода</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/cities.css">
+  <link rel="stylesheet" href="css/city-picker.css">
   <script src="js/app.js" defer></script>
+  <script src="js/city-picker.js" defer></script>
 </head>
 
 <body>
@@ -90,11 +93,31 @@
 
     <form class="city-form" id="city-form">
       <label for="city-input">Название города</label>
-      <input id="city-input" type="text" list="city-options"
-             placeholder="Например, Стамбул"
-             autocomplete="off" aria-describedby="city-error">
 
-      <datalist id="city-options">
+      <div class="city-picker" id="city-picker">
+        <div class="city-picker-field">
+          <input id="city-input" type="text"
+                 placeholder="Например, Стамбул"
+                 autocomplete="off" aria-describedby="city-error">
+
+          <button type="button" class="city-picker-toggle"
+                  id="city-picker-toggle" aria-expanded="false"
+                  aria-controls="city-suggestions">
+            <span>Список</span>
+            <svg width="16" height="16" viewBox="0 0 16 16"
+                 fill="none" aria-hidden="true" focusable="false">
+              <path d="M3 6L8 11L13 6" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="city-suggestions" id="city-suggestions"
+             role="group" aria-label="Доступные города" hidden></div>
+      </div>
+
+      <datalist id="city-options" hidden>
         <option value="Москва" data-lat="55.76" data-lon="37.62"></option>
         <option value="Санкт-Петербург" data-lat="59.94" data-lon="30.31"></option>
         <option value="Казань" data-lat="55.79" data-lon="49.12"></option>
