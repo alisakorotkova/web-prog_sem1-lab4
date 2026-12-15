@@ -44,6 +44,8 @@
           <div class="moon" aria-hidden="true"></div>
 
           <h2 id="location-name">Текущее местоположение</h2>
+          <p class="location-detail" id="location-detail" hidden></p>
+
           <p class="temperature" id="temperature">—</p>
           <p class="condition" id="condition"></p>
 
@@ -69,7 +71,10 @@
           </table>
 
           <p id="weather-status" role="status">Определяем местоположение…</p>
-          <small>Данные погоды — <a href="https://open-meteo.com/">Open-Meteo</a></small>
+          <small>
+            Данные погоды -
+            <a href="https://open-meteo.com/">Open-Meteo</a>
+          </small>
         </section>
       </div>
     </div>
@@ -98,7 +103,8 @@
         <div class="city-picker-field">
           <input id="city-input" type="text"
                  placeholder="Например, Стамбул"
-                 autocomplete="off" aria-describedby="city-error">
+                 autocomplete="off"
+                 aria-describedby="city-hint city-error">
 
           <button type="button" class="city-picker-toggle"
                   id="city-picker-toggle" aria-expanded="false"
@@ -114,24 +120,44 @@
         </div>
 
         <div class="city-suggestions" id="city-suggestions"
-             role="group" aria-label="Доступные города" hidden></div>
+             role="group" aria-label="Результаты поиска городов" hidden></div>
       </div>
 
+      <p class="city-hint" id="city-hint">
+        Введи название города или выбери популярный из списка.
+      </p>
+
       <datalist id="city-options" hidden>
-        <option value="Москва" data-lat="55.76" data-lon="37.62"></option>
-        <option value="Санкт-Петербург" data-lat="59.94" data-lon="30.31"></option>
-        <option value="Казань" data-lat="55.79" data-lon="49.12"></option>
-        <option value="Екатеринбург" data-lat="56.84" data-lon="60.61"></option>
-        <option value="Новосибирск" data-lat="55.03" data-lon="82.92"></option>
-        <option value="Калининград" data-lat="54.71" data-lon="20.51"></option>
-        <option value="Париж" data-lat="48.86" data-lon="2.35"></option>
-        <option value="Лондон" data-lat="51.51" data-lon="-0.13"></option>
-        <option value="Нью-Йорк" data-lat="40.71" data-lon="-74.01"></option>
-        <option value="Стамбул" data-lat="41.01" data-lon="28.98"></option>
+        <option value="Москва" data-lat="55.76" data-lon="37.62"
+                data-country="Россия"></option>
+        <option value="Санкт-Петербург" data-lat="59.94" data-lon="30.31"
+                data-country="Россия"></option>
+        <option value="Казань" data-lat="55.79" data-lon="49.12"
+                data-country="Россия" data-region="Татарстан"></option>
+        <option value="Екатеринбург" data-lat="56.84" data-lon="60.61"
+                data-country="Россия" data-region="Свердловская область"></option>
+        <option value="Новосибирск" data-lat="55.03" data-lon="82.92"
+                data-country="Россия" data-region="Новосибирская область"></option>
+        <option value="Калининград" data-lat="54.71" data-lon="20.51"
+                data-country="Россия" data-region="Калининградская область"></option>
+        <option value="Париж" data-lat="48.86" data-lon="2.35"
+                data-country="Франция" data-region="Иль-де-Франс"></option>
+        <option value="Лондон" data-lat="51.51" data-lon="-0.13"
+                data-country="Великобритания" data-region="Англия"></option>
+        <option value="Нью-Йорк" data-lat="40.71" data-lon="-74.01"
+                data-country="США" data-region="Нью-Йорк"></option>
+        <option value="Стамбул" data-lat="41.01" data-lon="28.98"
+                data-country="Турция"></option>
       </datalist>
 
       <p class="city-error" id="city-error" role="status"></p>
+
       <button class="city-submit" type="submit">Показать прогноз</button>
+
+      <small class="city-attribution">
+        Данные о городах -
+        <a href="https://www.geonames.org/">GeoNames</a>
+      </small>
     </form>
   </dialog>
 </body>

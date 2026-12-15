@@ -51,9 +51,9 @@
 }
 
 .city-suggestions {
-  max-height: 210px;
-  max-height: min(210px, 30vh);
-  max-height: min(210px, 30dvh);
+  max-height: 240px;
+  max-height: min(240px, 35vh);
+  max-height: min(240px, 35dvh);
   margin-top: 8px;
   padding: 4px;
   overflow-y: auto;
@@ -67,8 +67,17 @@
   display: none;
 }
 
+.city-suggestions-heading {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .city-suggestion {
-  display: block;
+  display: grid;
+  gap: 3px;
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
@@ -79,9 +88,21 @@
   font: inherit;
   font-size: 15px;
   text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
+}
+
+.city-suggestion-name {
+  font-weight: 500;
+}
+
+.city-suggestion-detail {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
 }
 
 .city-suggestion:focus-visible,
@@ -100,6 +121,60 @@
   padding: 12px;
   color: var(--muted);
   font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.city-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.city-attribution {
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.city-attribution a {
+  color: inherit;
+}
+
+.city-location-name,
+.city-location-detail {
+  display: block;
+}
+
+.city-location-detail {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.city-row.is-active .city-location-detail {
+  color: #465875;
+}
+
+.city-row.is-current {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.city-row.is-current .city-select {
+  padding-right: 12px;
+}
+
+.location-detail {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.location-detail[hidden] {
+  display: none;
 }
 
 .is-day .city-suggestions {
@@ -109,6 +184,10 @@
 .is-day .city-suggestion:focus-visible,
 .is-day .city-suggestion:active {
   background: #dceaff;
+}
+
+.is-day .city-row.is-active .city-location-detail {
+  color: #e0efff;
 }
 
 @media (hover: hover) {
