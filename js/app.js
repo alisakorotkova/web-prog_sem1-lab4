@@ -3,6 +3,8 @@
 let activeLocation = null;
 let requestNumber = 0;
 
+const locations = [];
+const locationList = document.querySelector('#location-list');
 const cityButton = document.querySelector('#cities-button');
 const cityForm = document.querySelector('#city-form');
 const cityInput = document.querySelector('#city-input');
@@ -130,8 +132,30 @@ function showForm() {
   cityInput.focus();
 }
 
+function rememberLocation(location) {
+  const existing = locations.find(item => item.name === location.name);
+  if (existing) return existing;
+
+  locations.push(location);
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = location.name;
+  button.setAttribute('aria-pressed', 'false');
+  button.addEventListener('click', () => selectLocation(location));
+
+  locationList.append(button);
+  locationList.hidden = false;
+  return location;
+}
+
 function selectLocation(location) {
-  activeLocation = location;
+  activeLocation = rememberLocation(location);
+
+  for (const button of locationList.children) {
+    button.setAttribute('aria-pressed', String(button.textContent === activeLocation.name));
+  }
+
   document.querySelector('#location-name').textContent = location.name;
 
   for (const id of ['temperature', 'today-min', 'today-max']) {
@@ -203,13 +227,21 @@ function requestCurrentLocation() {
 
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => {
-      if (activeLocation || !cityForm.hidden) return;
-
-      selectLocation({
+      const location = {
         name: 'Текущее местоположение',
         latitude: coords.latitude,
         longitude: coords.longitude
-      });
+      };
+
+      if (activeLocation || !cityForm.hidden) {
+        rememberLocation(location);
+        if (!activeLocation) {
+          statusText.textContent = 'Выбери город или нажми «Текущее местоположение».';
+        }
+        return;
+      }
+
+      selectLocation(location);
     },
     (error) => {
       const messages = {
