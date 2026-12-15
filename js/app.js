@@ -3,11 +3,12 @@
 
 const STORAGE_KEY = 'weather-lab4-state';
 const REFRESH_INTERVAL = 15 * 60 * 1000;
+const CURRENT_LOCATION_NAME = 'Текущее местоположение';
 
 const locations = [];
 let activeLocation = null;
 let requestNumber = 0;
-let waitingForGeolocation = false;
+let geolocationRequestNumber = 0;
 
 const cityButton = document.querySelector('#cities-button');
 const addCityButton = document.querySelector('#add-city');
@@ -78,10 +79,7 @@ function restoreState() {
     return false;
   }
 
-  for (const location of state.locations) {
-    locations.push(location);
-  }
-
+  locations.push(...state.locations);
   renderLocations();
 
   if (locations.length === 0) {
@@ -229,7 +227,13 @@ function clearCityError() {
 
 function rememberLocation(location) {
   const existing = locations.find(item => item.name === location.name);
-  if (existing) return existing;
+
+  if (existing) {
+    if (location.name === CURRENT_LOCATION_NAME) {
+      Object.assign(existing, location);
+    }
+    return existing;
+  }
 
   locations.push(location);
   return location;
@@ -243,10 +247,20 @@ function createCityRow(location) {
   selectButton.type = 'button';
   selectButton.className = 'city-select';
   selectButton.textContent = location.name;
+
   selectButton.addEventListener('click', () => {
+    if (location.name === CURRENT_LOCATION_NAME) {
+      requestCurrentLocation(true);
+      return;
+    }
+
     selectLocation(location);
     if (citiesDialog.open) citiesDialog.close();
   });
+
+  row.append(selectButton);
+
+  if (location.name === CURRENT_LOCATION_NAME) return row;
 
   const removeButton = document.createElement('button');
   removeButton.type = 'button';
@@ -255,17 +269,20 @@ function createCityRow(location) {
   removeButton.setAttribute('aria-label', `Удалить: ${location.name}`);
   removeButton.addEventListener('click', () => removeLocation(location));
 
-  row.append(selectButton, removeButton);
+  row.append(removeButton);
   return row;
 }
 
 function renderLocations() {
+  const cities = locations.filter(location => location.name !== CURRENT_LOCATION_NAME);
+  const currentLocation = { name: CURRENT_LOCATION_NAME };
+
   for (const list of [desktopList, mobileList]) {
-    const rows = locations.map(createCityRow);
+    const rows = [currentLocation, ...cities].map(createCityRow);
     list.replaceChildren(...rows);
   }
 
-  desktopEmpty.hidden = locations.length > 0;
+  desktopEmpty.hidden = cities.length > 0;
   highlightActiveLocation();
 }
 
@@ -282,7 +299,7 @@ function highlightActiveLocation() {
 }
 
 function selectLocation(location) {
-  waitingForGeolocation = false;
+  geolocationRequestNumber++;
   activeLocation = location;
   locationName.textContent = location.name;
   citiesNote.textContent = '';
@@ -294,12 +311,13 @@ function selectLocation(location) {
 }
 
 function showEmptyState() {
-  waitingForGeolocation = false;
+  geolocationRequestNumber++;
   activeLocation = null;
   requestNumber++;
   clearForecast();
+  highlightActiveLocation();
   locationName.textContent = 'Выбери город';
-  statusText.textContent = 'Добавь город, чтобы увидеть прогноз.';
+  statusText.textContent = 'Добавь город или выбери текущее местоположение.';
   citiesNote.textContent = '';
   refreshButton.disabled = true;
   openCities();
@@ -307,8 +325,13 @@ function showEmptyState() {
 }
 
 function removeLocation(location) {
+  if (location.name === CURRENT_LOCATION_NAME) return;
+
   const index = locations.indexOf(location);
   if (index === -1) return;
+
+  const cities = locations.filter(item => item.name !== CURRENT_LOCATION_NAME);
+  const cityIndex = cities.indexOf(location);
 
   locations.splice(index, 1);
   renderLocations();
@@ -319,16 +342,21 @@ function removeLocation(location) {
     return;
   }
 
-  const nextIndex = Math.min(index, locations.length - 1);
+  const remainingCities = locations.filter(item => item.name !== CURRENT_LOCATION_NAME);
+  const nextLocation = remainingCities[Math.min(cityIndex, remainingCities.length - 1)]
+    ?? locations.find(item => item.name === CURRENT_LOCATION_NAME);
 
   if (activeLocation === location) {
-    selectLocation(locations[nextIndex]);
+    selectLocation(nextLocation);
   } else {
     saveState();
   }
 
   const visibleList = citiesDialog.open ? mobileList : desktopList;
-  visibleList.children[nextIndex].querySelector('.city-select').focus();
+  const nextButton = Array.from(visibleList.querySelectorAll('.city-select'))
+    .find(button => button.textContent === nextLocation.name);
+
+  nextButton?.focus();
 }
 
 function normalizeCityName(name) {
@@ -394,14 +422,22 @@ cityForm.addEventListener('submit', event => {
 refreshButton.addEventListener('click', loadWeather);
 
 function offerManualChoice(message) {
-  if (activeLocation) return;
+  if (activeLocation?.name === CURRENT_LOCATION_NAME) {
+    statusText.textContent = 'Не удалось обновить координаты. Используются последние сохранённые координаты.';
+  } else if (activeLocation) {
+    statusText.textContent = `Не удалось определить местоположение. Открыто: ${activeLocation.name}.`;
+  } else {
+    locationName.textContent = 'Выбери город';
+    statusText.textContent = message;
+  }
 
-  statusText.textContent = message;
   citiesNote.textContent = message;
   openCities();
 }
 
-function requestCurrentLocation() {
+function requestCurrentLocation(closeOnSuccess = false) {
+  const number = ++geolocationRequestNumber;
+
   if (!window.isSecureContext) {
     offerManualChoice('Для геолокации открой сайт через localhost или HTTPS. Можно также выбрать город.');
     return;
@@ -412,24 +448,28 @@ function requestCurrentLocation() {
     return;
   }
 
-  waitingForGeolocation = true;
+  statusText.textContent = 'Определяем местоположение…';
+  citiesNote.textContent = 'Определяем местоположение…';
 
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => {
-      if (!waitingForGeolocation) return;
+      if (number !== geolocationRequestNumber) return;
 
       const location = rememberLocation({
-        name: 'Текущее местоположение',
+        name: CURRENT_LOCATION_NAME,
         latitude: coords.latitude,
         longitude: coords.longitude
       });
 
       renderLocations();
       selectLocation(location);
+
+      if (closeOnSuccess && citiesDialog.open) {
+        citiesDialog.close();
+      }
     },
     error => {
-      if (!waitingForGeolocation) return;
-      waitingForGeolocation = false;
+      if (number !== geolocationRequestNumber) return;
 
       const messages = {
         1: 'Доступ к геолокации закрыт. Разреши его в настройках или выбери город.',
@@ -439,11 +479,14 @@ function requestCurrentLocation() {
 
       offerManualChoice(messages[error.code] ?? 'Геолокация недоступна. Выбери город.');
     },
-    { timeout: 20000, maximumAge: 300000 }
+    { timeout: 20000, maximumAge: 0 }
   );
 }
 
-if (!restoreState()) requestCurrentLocation();
+if (!restoreState()) {
+  renderLocations();
+  requestCurrentLocation();
+}
 
 setInterval(() => {
   if (!document.hidden && activeLocation && !refreshButton.disabled) {
