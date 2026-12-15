@@ -225,17 +225,3 @@ function requestCurrentLocation() {
 }
 
 requestCurrentLocation();
-
-if (navigator.geolocation) {
-  navigator.geolocation.getCurrentPosition(position => {
-    if (activeLocation || !cityForm.hidden) return;
-
-    selectLocation({
-      name: 'Текущее местоположение',
-      latitude: position.coords.latitude.toFixed(2),
-      longitude: position.coords.longitude.toFixed(2)
-    });
-  }, offerManualChoice, { timeout: 10000 });
-} else {
-  offerManualChoice();
-}
