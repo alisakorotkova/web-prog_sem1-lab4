@@ -1,8 +1,12 @@
+
 'use strict';
+
+const STORAGE_KEY = 'weather-lab4-state';
 
 const locations = [];
 let activeLocation = null;
 let requestNumber = 0;
+let waitingForGeolocation = false;
 
 const cityButton = document.querySelector('#cities-button');
 const addCityButton = document.querySelector('#add-city');
@@ -28,6 +32,66 @@ const todayMin = document.querySelector('#today-min');
 const todayMax = document.querySelector('#today-max');
 
 const days = ['Сегодня', 'Завтра', 'Послезавтра'];
+
+function saveState() {
+  const state = {
+    locations,
+    activeLocationName: activeLocation?.name ?? null
+  };
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (error) {
+    console.warn('Не удалось сохранить города.', error);
+  }
+}
+
+function isValidLocation(location) {
+  return location !== null &&
+    typeof location === 'object' &&
+    typeof location.name === 'string' &&
+    location.name.trim() !== '' &&
+    Number.isFinite(location.latitude) &&
+    Number.isFinite(location.longitude) &&
+    Math.abs(location.latitude) <= 90 &&
+    Math.abs(location.longitude) <= 180;
+}
+
+function restoreState() {
+  let state;
+
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === null) return false;
+
+    state = JSON.parse(saved);
+  } catch {
+    return false;
+  }
+
+  if (
+    !Array.isArray(state?.locations) ||
+    !state.locations.every(isValidLocation) ||
+    new Set(state.locations.map(location => location.name)).size !== state.locations.length
+  ) {
+    return false;
+  }
+
+  for (const location of state.locations) {
+    locations.push(location);
+  }
+
+  renderLocations();
+
+  if (locations.length === 0) {
+    showEmptyState();
+    return true;
+  }
+
+  const selected = locations.find(location => location.name === state.activeLocationName);
+  selectLocation(selected ?? locations[0]);
+  return true;
+}
 
 function describeWeather(code) {
   if (code === 0) return 'Ясно';
@@ -211,13 +275,28 @@ function highlightActiveLocation() {
 }
 
 function selectLocation(location) {
+  waitingForGeolocation = false;
   activeLocation = location;
   locationName.textContent = location.name;
   citiesNote.textContent = '';
 
   highlightActiveLocation();
+  saveState();
   clearForecast();
   loadWeather();
+}
+
+function showEmptyState() {
+  waitingForGeolocation = false;
+  activeLocation = null;
+  requestNumber++;
+  clearForecast();
+  locationName.textContent = 'Выбери город';
+  statusText.textContent = 'Добавь город, чтобы увидеть прогноз.';
+  citiesNote.textContent = '';
+  refreshButton.disabled = true;
+  openCities();
+  cityInput.focus();
 }
 
 function removeLocation(location) {
@@ -228,15 +307,8 @@ function removeLocation(location) {
   renderLocations();
 
   if (locations.length === 0) {
-    activeLocation = null;
-    requestNumber++;
-    clearForecast();
-    locationName.textContent = 'Выбери город';
-    statusText.textContent = 'Добавь город, чтобы увидеть прогноз.';
-    citiesNote.textContent = '';
-    refreshButton.disabled = true;
-    openCities();
-    cityInput.focus();
+    showEmptyState();
+    saveState();
     return;
   }
 
@@ -244,6 +316,8 @@ function removeLocation(location) {
 
   if (activeLocation === location) {
     selectLocation(locations[nextIndex]);
+  } else {
+    saveState();
   }
 
   const visibleList = citiesDialog.open ? mobileList : desktopList;
@@ -331,8 +405,12 @@ function requestCurrentLocation() {
     return;
   }
 
+  waitingForGeolocation = true;
+
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => {
+      if (!waitingForGeolocation) return;
+
       const location = rememberLocation({
         name: 'Текущее местоположение',
         latitude: coords.latitude,
@@ -340,17 +418,12 @@ function requestCurrentLocation() {
       });
 
       renderLocations();
-
-      if (activeLocation) return;
-
-      if (citiesDialog.open) {
-        statusText.textContent = 'Выбери место, чтобы увидеть прогноз.';
-        return;
-      }
-
       selectLocation(location);
     },
     error => {
+      if (!waitingForGeolocation) return;
+      waitingForGeolocation = false;
+
       const messages = {
         1: 'Доступ к геолокации закрыт. Разреши его в настройках или выбери город.',
         2: 'Не удалось определить координаты устройства. Выбери город.',
@@ -363,4 +436,4 @@ function requestCurrentLocation() {
   );
 }
 
-requestCurrentLocation();
+if (!restoreState()) requestCurrentLocation();
