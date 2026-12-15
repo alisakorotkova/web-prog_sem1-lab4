@@ -1,10 +1,18 @@
 'use strict';
 
-const city = { name: 'Париж', latitude: 48.8566, longitude: 2.3522 };
-const days = ['Сегодня', 'Завтра', 'Послезавтра'];
+let activeLocation = null;
+let requestNumber = 0;
+
+const cityButton = document.querySelector('#cities-button');
+const cityForm = document.querySelector('#city-form');
+const cityInput = document.querySelector('#city-input');
+const cityOptions = document.querySelector('#city-options');
+const cityError = document.querySelector('#city-error');
 const refreshButton = document.querySelector('#refresh-button');
 const statusText = document.querySelector('#weather-status');
 const forecastBody = document.querySelector('#forecast-days');
+
+const days = ['Сегодня', 'Завтра', 'Послезавтра'];
 
 function describeWeather(code) {
   if (code === 0) return 'Ясно';
@@ -72,14 +80,15 @@ function renderWeather({ current, daily }) {
 }
 
 async function loadWeather() {
-  if (refreshButton.disabled) return;
+  if (!activeLocation) return;
 
+  const number = ++requestNumber;
   refreshButton.disabled = true;
   statusText.textContent = 'Загружаем прогноз…';
 
   const params = new URLSearchParams({
-    latitude: city.latitude,
-    longitude: city.longitude,
+    latitude: activeLocation.latitude,
+    longitude: activeLocation.longitude,
     current: 'temperature_2m,weather_code',
     daily: 'weather_code,temperature_2m_min,temperature_2m_max',
     timezone: 'auto',
@@ -93,7 +102,10 @@ async function loadWeather() {
 
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-    renderWeather(await response.json());
+    const data = await response.json();
+    if (number !== requestNumber) return;
+
+    renderWeather(data);
 
     const time = new Date().toLocaleTimeString('ru-RU', {
       hour: '2-digit',
@@ -102,14 +114,128 @@ async function loadWeather() {
 
     statusText.textContent = `Обновлено в ${time}`;
   } catch {
+    if (number !== requestNumber) return;
+
     statusText.textContent = forecastBody.children.length
       ? 'Не удалось обновить прогноз. Показаны предыдущие данные.'
       : 'Не удалось загрузить прогноз. Нажми «Обновить», чтобы попробовать снова.';
   } finally {
-    refreshButton.disabled = false;
+    if (number === requestNumber) refreshButton.disabled = false;
   }
 }
 
-document.querySelector('#location-name').textContent = city.name;
+function showForm() {
+  cityForm.hidden = false;
+  cityButton.setAttribute('aria-expanded', 'true');
+  cityInput.focus();
+}
+
+function selectLocation(location) {
+  activeLocation = location;
+  document.querySelector('#location-name').textContent = location.name;
+
+  for (const id of ['temperature', 'today-min', 'today-max']) {
+    document.getElementById(id).textContent = '—';
+  }
+
+  document.querySelector('#condition').textContent = '';
+  forecastBody.replaceChildren();
+  cityForm.hidden = true;
+  cityButton.setAttribute('aria-expanded', 'false');
+  loadWeather();
+}
+
+cityButton.addEventListener('click', showForm);
+
+cityInput.addEventListener('input', () => {
+  cityError.textContent = '';
+  cityInput.removeAttribute('aria-invalid');
+});
+
+cityForm.addEventListener('submit', event => {
+  event.preventDefault();
+
+  const name = cityInput.value.trim().toLocaleLowerCase('ru');
+  const option = Array.from(cityOptions.options).find(item =>
+    item.value.toLocaleLowerCase('ru') === name
+  );
+
+  if (!option) {
+    cityError.textContent = 'Выбери город из предложенного списка.';
+    cityInput.setAttribute('aria-invalid', 'true');
+    cityInput.focus();
+    return;
+  }
+
+  selectLocation({
+    name: option.value,
+    latitude: Number(option.dataset.lat),
+    longitude: Number(option.dataset.lon)
+  });
+
+  cityForm.reset();
+  cityError.textContent = '';
+  cityInput.removeAttribute('aria-invalid');
+  cityButton.focus();
+});
+
 refreshButton.addEventListener('click', loadWeather);
-loadWeather();
+
+function offerManualChoice(message) {
+  if (activeLocation) return;
+
+  statusText.textContent = message;
+  showForm();
+}
+
+function requestCurrentLocation() {
+  if (!window.isSecureContext) {
+    offerManualChoice('Для геолокации открой сайт через localhost или HTTPS. Можно также выбрать город.');
+    return;
+  }
+
+  if (!navigator.geolocation) {
+    offerManualChoice('Геолокация недоступна в этом браузере. Выбери город.');
+    return;
+  }
+
+  statusText.textContent = 'Определяем местоположение…';
+
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => {
+      if (activeLocation || !cityForm.hidden) return;
+
+      selectLocation({
+        name: 'Текущее местоположение',
+        latitude: coords.latitude,
+        longitude: coords.longitude
+      });
+    },
+    (error) => {
+      const messages = {
+        1: 'Доступ к геолокации закрыт. Разреши его в настройках или выбери город.',
+        2: 'Не удалось определить координаты устройства. Выбери город.',
+        3: 'Браузер не успел определить местоположение. Выбери город.'
+      };
+
+      offerManualChoice(messages[error.code] ?? 'Геолокация недоступна. Выбери город.');
+    },
+    { timeout: 20000, maximumAge: 300000 }
+  );
+}
+
+requestCurrentLocation();
+
+if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(position => {
+    if (activeLocation || !cityForm.hidden) return;
+
+    selectLocation({
+      name: 'Текущее местоположение',
+      latitude: position.coords.latitude.toFixed(2),
+      longitude: position.coords.longitude.toFixed(2)
+    });
+  }, offerManualChoice, { timeout: 10000 });
+} else {
+  offerManualChoice();
+}

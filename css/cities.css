@@ -1,0 +1,65 @@
+.city-form {
+  margin-top: 20px;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--glass);
+}
+
+.city-form label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.city-fields {
+  display: flex;
+  gap: 8px;
+}
+
+.city-fields input,
+.city-fields button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+}
+
+.city-fields input {
+  flex: 1;
+  min-width: 0;
+  background: #19253d;
+  color: var(--text);
+}
+
+.city-fields input::placeholder {
+  color: var(--muted);
+}
+
+.city-fields button {
+  background: #dceaff;
+  color: #17243b;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.city-fields input[aria-invalid="true"] {
+  border-color: #ffb8b8;
+}
+
+.city-error {
+  margin: 8px 0 0;
+  color: #ffd1d1;
+  font-size: 14px;
+}
+
+.city-error:empty {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .city-fields {
+    flex-direction: column;
+  }
+}

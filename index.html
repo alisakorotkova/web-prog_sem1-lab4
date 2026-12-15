@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Погода</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/cities.css">
   <script src="js/app.js" defer></script>
 </head>
 
@@ -14,16 +15,43 @@
       <h1>Погода</h1>
 
       <div class="actions">
-        <button type="button" id="cities-button" disabled>Города</button>
-        <button type="button" id="refresh-button">Обновить</button>
+        <button type="button" id="cities-button"
+                aria-controls="city-form" aria-expanded="false">
+          Города
+        </button>
+        <button type="button" id="refresh-button" disabled>Обновить</button>
       </div>
     </header>
+
+    <form class="city-form" id="city-form" hidden>
+      <label for="city-input">Выбери город</label>
+
+      <div class="city-fields">
+        <input id="city-input" type="text" list="city-options"
+               placeholder="Например, Санкт-Петербург"
+               autocomplete="off" aria-describedby="city-error">
+        <button type="submit">Показать прогноз</button>
+      </div>
+
+      <datalist id="city-options">
+        <option value="Москва" data-lat="55.76" data-lon="37.62"></option>
+        <option value="Санкт-Петербург" data-lat="59.94" data-lon="30.31"></option>
+        <option value="Казань" data-lat="55.79" data-lon="49.12"></option>
+        <option value="Екатеринбург" data-lat="56.84" data-lon="60.61"></option>
+        <option value="Новосибирск" data-lat="55.03" data-lon="82.92"></option>
+        <option value="Калининград" data-lat="54.71" data-lon="20.51"></option>
+        <option value="Париж" data-lat="48.86" data-lon="2.35"></option>
+        <option value="Лондон" data-lat="51.51" data-lon="-0.13"></option>
+      </datalist>
+
+      <p class="city-error" id="city-error" role="status"></p>
+    </form>
 
     <div class="weather-layout">
       <section class="current" aria-labelledby="location-name">
         <div class="moon" aria-hidden="true"></div>
 
-        <h2 id="location-name">Париж</h2>
+        <h2 id="location-name">Текущее местоположение</h2>
         <p class="temperature" id="temperature">—</p>
         <p class="condition" id="condition"></p>
 
@@ -48,7 +76,7 @@
           <tbody id="forecast-days"></tbody>
         </table>
 
-        <p id="weather-status" role="status"></p>
+        <p id="weather-status" role="status">Определяем местоположение…</p>
         <small>Данные погоды — <a href="https://open-meteo.com/">Open-Meteo</a></small>
       </section>
     </div>
