@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Погода</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <main class="weather-app">
+    <header class="toolbar">
+      <h1>Погода</h1>
+
+      <div class="actions">
+        <button type="button" id="cities-button" disabled>Города</button>
+        <button type="button" id="refresh-button" disabled>Обновить</button>
+      </div>
+    </header>
+
+    <div class="weather-layout">
+      <section class="current" aria-labelledby="location-name">
+        <div class="moon" aria-hidden="true"></div>
+
+        <h2 id="location-name">Париж</h2>
+        <p class="temperature" id="temperature" aria-label="4 градуса Цельсия">4°</p>
+        <p class="condition" id="condition">Ясно</p>
+
+        <p class="extremes">
+          <span>Макс. <strong id="today-max">8°</strong></span>
+          <span>Мин. <strong id="today-min">2°</strong></span>
+        </p>
+      </section>
+
+      <section class="forecast" aria-labelledby="forecast-title">
+        <h2 id="forecast-title">Прогноз на 3 дня</h2>
+
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">День</th>
+              <th scope="col">Погода</th>
+              <th scope="col">Мин.</th>
+              <th scope="col">Макс.</th>
+            </tr>
+          </thead>
+
+          <tbody id="forecast-days">
+            <tr>
+              <th scope="row">Сегодня</th>
+              <td>Ясно</td>
+              <td>2°</td>
+              <td>8°</td>
+            </tr>
+            <tr>
+              <th scope="row">Завтра</th>
+              <td>Облачно</td>
+              <td>3°</td>
+              <td>7°</td>
+            </tr>
+            <tr>
+              <th scope="row">Послезавтра</th>
+              <td>Дождь</td>
+              <td>4°</td>
+              <td>6°</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
