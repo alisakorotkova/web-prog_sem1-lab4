@@ -15,26 +15,84 @@
       <h1>Погода</h1>
 
       <div class="actions">
-        <button type="button" id="cities-button"
-                aria-controls="city-form" aria-expanded="false">
+        <button type="button" class="mobile-cities-button" id="cities-button"
+                aria-haspopup="dialog" aria-controls="cities-dialog">
           Города
         </button>
         <button type="button" id="refresh-button" disabled>Обновить</button>
       </div>
     </header>
 
-    <div class="location-list" id="location-list"
-         role="group" aria-label="Выбранные места" hidden></div>
+    <div class="app-layout">
+      <aside class="city-sidebar" aria-labelledby="sidebar-title">
+        <div class="sidebar-heading">
+          <h2 id="sidebar-title">Мои города</h2>
+          <button type="button" class="icon-button add-city" id="add-city"
+                  aria-label="Добавить город" aria-haspopup="dialog"
+                  aria-controls="cities-dialog"></button>
+        </div>
 
-    <form class="city-form" id="city-form" hidden>
-      <label for="city-input">Выбери город</label>
+        <div class="location-list" id="desktop-locations"></div>
+        <p class="empty-list" id="desktop-empty">Здесь появятся выбранные города.</p>
+      </aside>
 
-      <div class="city-fields">
-        <input id="city-input" type="text" list="city-options"
-               placeholder="Например, Санкт-Петербург"
-               autocomplete="off" aria-describedby="city-error">
-        <button type="submit">Показать прогноз</button>
+      <div class="weather-layout">
+        <section class="current" aria-labelledby="location-name">
+          <div class="moon" aria-hidden="true"></div>
+
+          <h2 id="location-name">Текущее местоположение</h2>
+          <p class="temperature" id="temperature">—</p>
+          <p class="condition" id="condition"></p>
+
+          <p class="extremes">
+            <span>Макс. <strong id="today-max">—</strong></span>
+            <span>Мин. <strong id="today-min">—</strong></span>
+          </p>
+        </section>
+
+        <section class="forecast" aria-labelledby="forecast-title">
+          <h2 id="forecast-title">Прогноз на 3 дня</h2>
+
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">День</th>
+                <th scope="col">Погода</th>
+                <th scope="col">Мин.</th>
+                <th scope="col">Макс.</th>
+              </tr>
+            </thead>
+            <tbody id="forecast-days"></tbody>
+          </table>
+
+          <p id="weather-status" role="status">Определяем местоположение…</p>
+          <small>Данные погоды — <a href="https://open-meteo.com/">Open-Meteo</a></small>
+        </section>
       </div>
+    </div>
+  </main>
+
+  <dialog class="cities-dialog" id="cities-dialog" aria-labelledby="cities-title">
+    <div class="dialog-heading">
+      <h2 id="cities-title" tabindex="-1" autofocus>
+        <span class="desktop-title">Добавить город</span>
+        <span class="mobile-title">Мои города</span>
+      </h2>
+
+      <button type="button" class="icon-button close-cities" id="close-cities"
+              aria-label="Закрыть"></button>
+    </div>
+
+    <p class="cities-note" id="cities-note" role="status"></p>
+
+    <div class="mobile-location-list location-list" id="mobile-locations"
+         role="group" aria-label="Выбранные города"></div>
+
+    <form class="city-form" id="city-form">
+      <label for="city-input">Название города</label>
+      <input id="city-input" type="text" list="city-options"
+             placeholder="Например, Стамбул"
+             autocomplete="off" aria-describedby="city-error">
 
       <datalist id="city-options">
         <option value="Москва" data-lat="55.76" data-lon="37.62"></option>
@@ -45,44 +103,13 @@
         <option value="Калининград" data-lat="54.71" data-lon="20.51"></option>
         <option value="Париж" data-lat="48.86" data-lon="2.35"></option>
         <option value="Лондон" data-lat="51.51" data-lon="-0.13"></option>
+        <option value="Нью-Йорк" data-lat="40.71" data-lon="-74.01"></option>
+        <option value="Стамбул" data-lat="41.01" data-lon="28.98"></option>
       </datalist>
 
       <p class="city-error" id="city-error" role="status"></p>
+      <button class="city-submit" type="submit">Показать прогноз</button>
     </form>
-
-    <div class="weather-layout">
-      <section class="current" aria-labelledby="location-name">
-        <div class="moon" aria-hidden="true"></div>
-
-        <h2 id="location-name">Текущее местоположение</h2>
-        <p class="temperature" id="temperature">—</p>
-        <p class="condition" id="condition"></p>
-
-        <p class="extremes">
-          <span>Макс. <strong id="today-max">—</strong></span>
-          <span>Мин. <strong id="today-min">—</strong></span>
-        </p>
-      </section>
-
-      <section class="forecast" aria-labelledby="forecast-title">
-        <h2 id="forecast-title">Прогноз на 3 дня</h2>
-
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">День</th>
-              <th scope="col">Погода</th>
-              <th scope="col">Мин.</th>
-              <th scope="col">Макс.</th>
-            </tr>
-          </thead>
-          <tbody id="forecast-days"></tbody>
-        </table>
-
-        <p id="weather-status" role="status">Определяем местоположение…</p>
-        <small>Данные погоды — <a href="https://open-meteo.com/">Open-Meteo</a></small>
-      </section>
-    </div>
-  </main>
+  </dialog>
 </body>
 </html>

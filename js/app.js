@@ -1,18 +1,31 @@
 'use strict';
 
+const locations = [];
 let activeLocation = null;
 let requestNumber = 0;
 
-const locations = [];
-const locationList = document.querySelector('#location-list');
 const cityButton = document.querySelector('#cities-button');
+const addCityButton = document.querySelector('#add-city');
+const closeCitiesButton = document.querySelector('#close-cities');
+const citiesDialog = document.querySelector('#cities-dialog');
+const citiesNote = document.querySelector('#cities-note');
+const desktopList = document.querySelector('#desktop-locations');
+const mobileList = document.querySelector('#mobile-locations');
+const desktopEmpty = document.querySelector('#desktop-empty');
+
 const cityForm = document.querySelector('#city-form');
 const cityInput = document.querySelector('#city-input');
 const cityOptions = document.querySelector('#city-options');
 const cityError = document.querySelector('#city-error');
+
 const refreshButton = document.querySelector('#refresh-button');
 const statusText = document.querySelector('#weather-status');
 const forecastBody = document.querySelector('#forecast-days');
+const locationName = document.querySelector('#location-name');
+const temperature = document.querySelector('#temperature');
+const condition = document.querySelector('#condition');
+const todayMin = document.querySelector('#today-min');
+const todayMax = document.querySelector('#today-max');
 
 const days = ['Сегодня', 'Завтра', 'Послезавтра'];
 
@@ -29,13 +42,21 @@ function describeWeather(code) {
   if ([71, 73, 75, 77].includes(code)) return 'Снег';
   if ([80, 81, 82].includes(code)) return 'Ливень';
   if ([85, 86].includes(code)) return 'Снегопад';
-  if ([95, 97].includes(code)) return 'Гроза';
+  if (code === 95) return 'Гроза';
   if ([96, 99].includes(code)) return 'Гроза с градом';
   return 'Нет данных';
 }
 
 function degrees(value) {
   return Number.isFinite(value) ? `${Math.round(value)}°` : '—';
+}
+
+function clearForecast() {
+  temperature.textContent = '—';
+  condition.textContent = '';
+  todayMin.textContent = '—';
+  todayMax.textContent = '—';
+  forecastBody.replaceChildren();
 }
 
 function renderWeather({ current, daily }) {
@@ -74,10 +95,10 @@ function renderWeather({ current, daily }) {
     return row;
   });
 
-  document.querySelector('#temperature').textContent = degrees(current.temperature_2m);
-  document.querySelector('#condition').textContent = describeWeather(current.weather_code);
-  document.querySelector('#today-min').textContent = degrees(daily.temperature_2m_min[0]);
-  document.querySelector('#today-max').textContent = degrees(daily.temperature_2m_max[0]);
+  temperature.textContent = degrees(current.temperature_2m);
+  condition.textContent = describeWeather(current.weather_code);
+  todayMin.textContent = degrees(daily.temperature_2m_min[0]);
+  todayMax.textContent = degrees(daily.temperature_2m_max[0]);
   forecastBody.replaceChildren(...rows);
 }
 
@@ -126,10 +147,13 @@ async function loadWeather() {
   }
 }
 
-function showForm() {
-  cityForm.hidden = false;
-  cityButton.setAttribute('aria-expanded', 'true');
-  cityInput.focus();
+function openCities() {
+  if (!citiesDialog.open) citiesDialog.showModal();
+}
+
+function clearCityError() {
+  cityError.textContent = '';
+  cityInput.removeAttribute('aria-invalid');
 }
 
 function rememberLocation(location) {
@@ -137,51 +161,135 @@ function rememberLocation(location) {
   if (existing) return existing;
 
   locations.push(location);
-
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = location.name;
-  button.setAttribute('aria-pressed', 'false');
-  button.addEventListener('click', () => selectLocation(location));
-
-  locationList.append(button);
-  locationList.hidden = false;
   return location;
 }
 
+function createCityRow(location) {
+  const row = document.createElement('div');
+  row.className = 'city-row';
+
+  const selectButton = document.createElement('button');
+  selectButton.type = 'button';
+  selectButton.className = 'city-select';
+  selectButton.textContent = location.name;
+  selectButton.addEventListener('click', () => {
+    selectLocation(location);
+    if (citiesDialog.open) citiesDialog.close();
+  });
+
+  const removeButton = document.createElement('button');
+  removeButton.type = 'button';
+  removeButton.className = 'icon-button remove-city';
+  removeButton.title = `Удалить: ${location.name}`;
+  removeButton.setAttribute('aria-label', `Удалить: ${location.name}`);
+  removeButton.addEventListener('click', () => removeLocation(location));
+
+  row.append(selectButton, removeButton);
+  return row;
+}
+
+function renderLocations() {
+  for (const list of [desktopList, mobileList]) {
+    const rows = locations.map(createCityRow);
+    list.replaceChildren(...rows);
+  }
+
+  desktopEmpty.hidden = locations.length > 0;
+  highlightActiveLocation();
+}
+
+function highlightActiveLocation() {
+  for (const list of [desktopList, mobileList]) {
+    for (const row of list.children) {
+      const button = row.querySelector('.city-select');
+      const selected = button.textContent === activeLocation?.name;
+
+      row.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    }
+  }
+}
+
 function selectLocation(location) {
-  activeLocation = rememberLocation(location);
+  activeLocation = location;
+  locationName.textContent = location.name;
+  citiesNote.textContent = '';
 
-  for (const button of locationList.children) {
-    button.setAttribute('aria-pressed', String(button.textContent === activeLocation.name));
-  }
-
-  document.querySelector('#location-name').textContent = location.name;
-
-  for (const id of ['temperature', 'today-min', 'today-max']) {
-    document.getElementById(id).textContent = '—';
-  }
-
-  document.querySelector('#condition').textContent = '';
-  forecastBody.replaceChildren();
-  cityForm.hidden = true;
-  cityButton.setAttribute('aria-expanded', 'false');
+  highlightActiveLocation();
+  clearForecast();
   loadWeather();
 }
 
-cityButton.addEventListener('click', showForm);
+function removeLocation(location) {
+  const index = locations.indexOf(location);
+  if (index === -1) return;
 
-cityInput.addEventListener('input', () => {
-  cityError.textContent = '';
-  cityInput.removeAttribute('aria-invalid');
+  locations.splice(index, 1);
+  renderLocations();
+
+  if (locations.length === 0) {
+    activeLocation = null;
+    requestNumber++;
+    clearForecast();
+    locationName.textContent = 'Выбери город';
+    statusText.textContent = 'Добавь город, чтобы увидеть прогноз.';
+    citiesNote.textContent = '';
+    refreshButton.disabled = true;
+    openCities();
+    cityInput.focus();
+    return;
+  }
+
+  const nextIndex = Math.min(index, locations.length - 1);
+
+  if (activeLocation === location) {
+    selectLocation(locations[nextIndex]);
+  }
+
+  const visibleList = citiesDialog.open ? mobileList : desktopList;
+  visibleList.children[nextIndex].querySelector('.city-select').focus();
+}
+
+function normalizeCityName(name) {
+  return name.trim().toLocaleLowerCase('ru').replace(/[\s‐‑–—-]+/g, ' ');
+}
+
+cityButton.addEventListener('click', openCities);
+
+addCityButton.addEventListener('click', () => {
+  openCities();
+  cityInput.focus();
 });
+
+closeCitiesButton.addEventListener('click', () => citiesDialog.close());
+
+citiesDialog.addEventListener('click', event => {
+  if (event.target !== citiesDialog) return;
+
+  const bounds = citiesDialog.getBoundingClientRect();
+  const outside = event.clientX < bounds.left || event.clientX >= bounds.right ||
+                  event.clientY < bounds.top || event.clientY >= bounds.bottom;
+
+  if (outside) citiesDialog.close();
+});
+
+citiesDialog.addEventListener('close', () => {
+  cityForm.reset();
+  clearCityError();
+
+  const mobile = window.matchMedia('(max-width: 760px)').matches;
+  const opener = mobile ? cityButton : addCityButton;
+  opener.focus();
+});
+
+cityInput.addEventListener('input', clearCityError);
 
 cityForm.addEventListener('submit', event => {
   event.preventDefault();
 
-  const name = cityInput.value.trim().toLocaleLowerCase('ru');
+  const name = normalizeCityName(cityInput.value);
   const option = Array.from(cityOptions.options).find(item =>
-    item.value.toLocaleLowerCase('ru') === name
+    normalizeCityName(item.value) === name
   );
 
   if (!option) {
@@ -191,16 +299,15 @@ cityForm.addEventListener('submit', event => {
     return;
   }
 
-  selectLocation({
+  const location = rememberLocation({
     name: option.value,
     latitude: Number(option.dataset.lat),
     longitude: Number(option.dataset.lon)
   });
 
-  cityForm.reset();
-  cityError.textContent = '';
-  cityInput.removeAttribute('aria-invalid');
-  cityButton.focus();
+  renderLocations();
+  selectLocation(location);
+  citiesDialog.close();
 });
 
 refreshButton.addEventListener('click', loadWeather);
@@ -209,7 +316,8 @@ function offerManualChoice(message) {
   if (activeLocation) return;
 
   statusText.textContent = message;
-  showForm();
+  citiesNote.textContent = message;
+  openCities();
 }
 
 function requestCurrentLocation() {
@@ -223,27 +331,26 @@ function requestCurrentLocation() {
     return;
   }
 
-  statusText.textContent = 'Определяем местоположение…';
-
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => {
-      const location = {
+      const location = rememberLocation({
         name: 'Текущее местоположение',
         latitude: coords.latitude,
         longitude: coords.longitude
-      };
+      });
 
-      if (activeLocation || !cityForm.hidden) {
-        rememberLocation(location);
-        if (!activeLocation) {
-          statusText.textContent = 'Выбери город или нажми «Текущее местоположение».';
-        }
+      renderLocations();
+
+      if (activeLocation) return;
+
+      if (citiesDialog.open) {
+        statusText.textContent = 'Выбери место, чтобы увидеть прогноз.';
         return;
       }
 
       selectLocation(location);
     },
-    (error) => {
+    error => {
       const messages = {
         1: 'Доступ к геолокации закрыт. Разреши его в настройках или выбери город.',
         2: 'Не удалось определить координаты устройства. Выбери город.',
