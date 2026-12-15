@@ -2,6 +2,7 @@
 'use strict';
 
 const STORAGE_KEY = 'weather-lab4-state';
+const REFRESH_INTERVAL = 15 * 60 * 1000;
 
 const locations = [];
 let activeLocation = null;
@@ -115,7 +116,12 @@ function degrees(value) {
   return Number.isFinite(value) ? `${Math.round(value)}°` : '—';
 }
 
+function applyTheme(isDay) {
+  document.documentElement.classList.toggle('is-day', isDay === 1);
+}
+
 function clearForecast() {
+  applyTheme(0);
   temperature.textContent = '—';
   condition.textContent = '';
   todayMin.textContent = '—';
@@ -164,6 +170,7 @@ function renderWeather({ current, daily }) {
   todayMin.textContent = degrees(daily.temperature_2m_min[0]);
   todayMax.textContent = degrees(daily.temperature_2m_max[0]);
   forecastBody.replaceChildren(...rows);
+  applyTheme(current.is_day);
 }
 
 async function loadWeather() {
@@ -176,7 +183,7 @@ async function loadWeather() {
   const params = new URLSearchParams({
     latitude: activeLocation.latitude,
     longitude: activeLocation.longitude,
-    current: 'temperature_2m,weather_code',
+    current: 'temperature_2m,weather_code,is_day',
     daily: 'weather_code,temperature_2m_min,temperature_2m_max',
     timezone: 'auto',
     forecast_days: '3'
@@ -437,3 +444,9 @@ function requestCurrentLocation() {
 }
 
 if (!restoreState()) requestCurrentLocation();
+
+setInterval(() => {
+  if (!document.hidden && activeLocation && !refreshButton.disabled) {
+    loadWeather();
+  }
+}, REFRESH_INTERVAL);

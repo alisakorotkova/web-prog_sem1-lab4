@@ -1,3 +1,4 @@
+
 :root {
   color-scheme: dark;
   --text: #f7f8ff;
@@ -208,5 +209,79 @@ body {
   .forecast {
     padding: 16px 12px;
     font-size: 14px;
+  }
+}
+
+:root.is-day {
+  color-scheme: light;
+  --text: #173451;
+  --muted: #354e68;
+  --line: rgb(26 62 100 / 22%);
+  --glass: rgb(255 255 255 / 38%);
+}
+
+.is-day body {
+  background-color: #b8dafa;
+  background-image:
+    radial-gradient(ellipse at 18% 80%, #f5faff 0%, transparent 58%),
+    linear-gradient(165deg, #7cb4ec 5%, #b8dafa 55%, #e4f2ff 100%);
+}
+
+.is-day .moon {
+  background: radial-gradient(circle at 34% 30%, #fff8d5, #ffe19a 65%, #ffd16d);
+  box-shadow: 0 0 38px rgb(255 219 133 / 80%);
+}
+
+.forecast a {
+  color: #b7dafb;
+}
+
+.is-day .forecast a,
+.is-day .forecast tbody td:nth-child(3) {
+  color: #285985;
+}
+
+.is-day .cities-dialog {
+  background: #e8f3ff;
+}
+
+.is-day .cities-dialog::backdrop {
+  background: rgb(20 49 83 / 36%);
+}
+
+.is-day .city-form input {
+  background: #f7fbff;
+}
+
+.is-day .city-row.is-active,
+.is-day .city-submit {
+  background: #24598a;
+  color: #fff;
+}
+
+.is-day .is-active .remove-city {
+  color: #e0efff;
+}
+
+.is-day .city-form input[aria-invalid="true"] {
+  border-color: #a93642;
+}
+
+.is-day .city-error {
+  color: #962e3b;
+}
+
+.is-day .city-sidebar :is(button):focus-visible,
+.is-day .cities-dialog :is(button, input):focus-visible {
+  outline-color: #20558c;
+}
+
+@media (hover: hover) {
+  .is-day .remove-city:hover {
+    color: #962e3b;
+  }
+
+  .is-day .is-active .remove-city:hover {
+    color: #ffd1d1;
   }
 }
